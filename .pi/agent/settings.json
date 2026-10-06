@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "0.80.6",
-  "defaultProvider": "semia",
-  "defaultModel": "semia-large",
+  "lastChangelogVersion": "1.0.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-5.6-terra",
   "defaultThinkingLevel": "medium",
   "hideThinkingBlock": false,
   "packages": [
@@ -13,6 +13,7 @@
     "npm:pi-terminal-signals",
     "npm:pi-token-burden",
     "npm:pi-wakatime",
+    "npm:remote-pi",
     "npm:@juicesharp/rpiv-todo",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:@ogulcancelik/pi-ghostty-theme-sync",
@@ -32,11 +33,10 @@
   ],
   "theme": "ghostty-sync-47c8ca45",
   "enabledModels": [
-    "github-copilot/claude-sonnet-4.6",
-    "openai-codex/gpt-5.6-luna",
-    "openai-codex/gpt-5.6-sol",
-    "semia/qwen3.5-122b",
-    "semia/semia-large"
+    "semia/semia-large",
+    "openai-codex/gpt-6-astra",
+    "openai-codex/gpt-6.1-sol",
+    "openai-codex/gpt-6-luna"
   ],
   "powerline": {
     "preset": "default",
