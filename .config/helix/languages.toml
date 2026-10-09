@@ -67,3 +67,12 @@ language-servers = ["typescript-language-server"]
 name = "@vue/typescript-plugin"
 location = "~/.volta/tools/image/packages/@vue/language-server/"
 languages = ["vue"]
+
+# Completion from Thunderbird address books for Himalaya .eml drafts.
+[language-server.himalaya-lsp]
+command = "/home/xo/.local/bin/himalaya-lsp"
+
+[[language]]
+name = "mail"
+file-types = ["eml"]
+language-servers = ["himalaya-lsp"]

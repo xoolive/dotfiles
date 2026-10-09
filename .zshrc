@@ -54,6 +54,15 @@ zstyle ':omz:plugins:eza' 'dirs-first' yes
 zstyle ':omz:plugins:eza' 'git-status' yes
 zstyle ':omz:plugins:eza' 'icons' yes
 
+# Prevent the plugin from asking for passwords on every terminal open
+zstyle :omz:plugins:ssh-agent lazy yes
+
+# Tell it which specific keys to care about (prevents scanning everything)
+zstyle :omz:plugins:ssh-agent identities id_ed25519
+
+# Set a lifetime so agents don't hang around forever (optional)
+zstyle :omz:plugins:ssh-agent lifetime 4h
+
 # Which plugins would you like to load? (plugins can be found in ~/.oh-my-zsh/plugins/*)
 # Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
@@ -94,6 +103,12 @@ fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
 
 source $ZSH/oh-my-zsh.sh
 
+# Helix is installed as both `helix` and `hx`; reuse the packaged Helix
+# completion for the short `hx` command too.
+if (( $+functions[compdef] )); then
+  compdef _helix hx
+fi
+
 # User configuration
 
 # export MANPATH="/usr/local/man:$MANPATH"
@@ -124,3 +139,14 @@ source $ZSH/oh-my-zsh.sh
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+
+source /home/xo/.config/broot/launcher/bash/br
+
+# pnpm
+export PNPM_HOME="/home/xo/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

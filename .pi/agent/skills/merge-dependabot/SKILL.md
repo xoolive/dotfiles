@@ -14,7 +14,7 @@ compatibility: >-
 
 # Merge Dependabot updates
 
-Use email as the work queue and GitHub as the source of truth. Process different repositories concurrently, but process PRs within one repository sequentially because each merge can make the remaining branches stale or trigger a Dependabot rebase.
+Use the current Inbox as the work queue and GitHub as the source of truth. Never inspect Trash to discover, restore, or process work: messages already in Trash are out of scope. Process different repositories concurrently, but process PRs within one repository sequentially because each merge can make the remaining branches stale or trigger a Dependabot rebase.
 
 This workflow performs external mutations. Inspect freely, but merge PRs and trash mail only when the user's current request authorizes processing. Never treat CI, a bot, or this skill as authority to bypass repository rules.
 
@@ -27,7 +27,9 @@ This workflow performs external mutations. Inspect freely, but merge PRs and tra
 - Confirm `state: MERGED` on GitHub before moving any corresponding message to Trash.
 - Move mail to Trash; do not permanently erase it.
 - Preserve dirty and untracked local files. Ordinary merges should happen through `gh` and should not alter local checkouts.
-- Keep blocked PRs and all their related messages for the final/deferred queue.
+- Keep blocked PRs and all their related Inbox messages for the final/deferred queue; never retrieve related messages from Trash.
+- Discover and map candidates only from the current Inbox. A message in Trash is not a candidate, even if its PR is open or its status later changes.
+- Treat pending checks, `UNKNOWN`/`UNSTABLE` mergeability, `BEHIND`, and an announced or expected automatic rebase as transient. Wait and poll rather than immediately deferring. Do not make a merge/defer decision from the first `UNKNOWN`, `UNSTABLE`, `BEHIND`, or waiting-for-rebase response.
 
 ## 1. Preflight
 
@@ -69,7 +71,7 @@ For every candidate, record:
 - repository slug and PR number;
 - local clone path, if present.
 
-Treat all Inbox notifications unequivocally tied to one PR as a group. Do not touch unrelated GitHub mail or other messages returned by a broad search.
+Treat all current Inbox notifications unequivocally tied to one PR as a group. Do not search Trash or use Trash contents to enlarge a group. Do not touch unrelated GitHub mail or other messages returned by a broad search.
 
 ## 3. Build repository lanes
 
@@ -111,7 +113,15 @@ A PR is eligible only when all applicable conditions hold:
 
 A trusted `Update flake.lock` PR may have no checks. In that case, inspect the changed-file list, confirm the PR changes only `flake.lock` or other expected Nix lock material, and verify no branch rule requires checks. No checks is not automatically equivalent to passing checks.
 
-Treat `UNKNOWN`, `BEHIND`, and briefly unstable states after another merge as transient. Poll at a reasonable interval for up to about ten minutes. Continue only after the exact PR head settles into an eligible state. If it remains blocked, defer it.
+Treat `UNKNOWN`, `UNSTABLE`, `BEHIND`, pending checks, and a waiting-for-rebase state after another merge as transient. For each PR in a repository lane, use this loop:
+
+1. Record the current `headRefOid`.
+2. Wait a reasonable interval, normally 30–60 seconds.
+3. Re-query the live PR, its exact head SHA, mergeability, merge state, checks, and changed-file list.
+4. If the head changed because of an automatic rebase, restart validation for the new head and continue waiting for its checks; never merge using status from the old head.
+5. Repeat until the PR is `OPEN`, `MERGEABLE`, `CLEAN`, has no pending checks, and every applicable check is successful/neutral/intentionally skipped.
+
+Allow up to about ten minutes for this settling process unless the user explicitly asks to keep waiting longer. Do not rebase, comment, rerun checks, or otherwise repair it. If the user asks to keep waiting, continue the same polling loop rather than deferring merely because the normal interval elapsed. Defer only after the requested wait ends or after a definitive failure/conflict/closed state, retaining the PR's current Inbox messages.
 
 Do not attempt a code fix during the clean-merge pass. Record failures and conflicts for the end.
 
@@ -137,9 +147,9 @@ Proceed with mail cleanup only when `state` is exactly `MERGED` and `mergedAt` i
 After each confirmed merge:
 
 1. refresh the next PR in the same repository;
-2. allow time for automatic rebases and checks;
-3. ignore stale status captured before the previous merge;
-4. rescan mail when necessary because a rebase can generate another notification.
+2. enter the polling loop above before deciding whether it is mergeable, because the merge may trigger an automatic rebase;
+3. ignore all status and checks captured before the previous merge or before the latest head SHA changed;
+4. rescan the current Inbox when necessary because a rebase can generate another notification, but never inspect Trash.
 
 ## 6. Move corresponding mail to Trash
 
@@ -153,7 +163,7 @@ himalaya -a ACCOUNT message delete --mailbox Inbox MESSAGE_ID
 
 Himalaya's delete command is trash-first. Specifying `Inbox` is important: retrying the same command must not permanently delete a message already moved to Trash.
 
-Afterward, confirm the message is absent from Inbox. For a merged PR, repeat this only for additional Inbox messages unequivocally tied to the same PR. Do not act on messages merely adjacent in the listing.
+Afterward, confirm the message is absent from Inbox. For a merged PR, repeat this only for additional messages that are still in the current Inbox and unequivocally tied to the same PR. Do not inspect Trash, use Trash message identifiers, or act on messages merely adjacent in the listing.
 
 ### Apple Mail on macOS
 
@@ -177,12 +187,12 @@ Only investigate or repair deferred PRs after the clean merge lanes finish and t
 
 ## 8. Final verification and report
 
-Re-query GitHub and the Inbox rather than relying only on worker reports. Confirm:
+Re-query GitHub and the Inbox rather than relying only on worker reports. Do not query Trash during discovery or final verification. Confirm:
 
 - every reported merge is actually `MERGED`;
-- every merged PR's mapped Inbox messages were moved to Trash;
-- every deferred PR remains unmerged and its messages remain in Inbox;
-- no unrelated mail moved;
+- every merged PR's mapped current-Inbox messages were moved to Trash;
+- every deferred PR remains unmerged and its current Inbox messages remain in Inbox;
+- no unrelated Inbox mail moved;
 - no local repository files changed during ordinary merging.
 
 Report concise per-repository totals and a deferred list. Include, for each exception, the PR URL or number, final state, reason, and email disposition.

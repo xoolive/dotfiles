@@ -12,11 +12,17 @@
     "clock"
   ],
   "modules-right": [
-    "network",
     "pulseaudio",
+    "backlight",
+    "network",
     "bluetooth",
     "battery",
-    "tray"
+    "power-profiles-daemon",
+    "cpu",
+    "memory",
+    "tray",
+    "idle_inhibitor",
+    "custom/power"
   ],
   "hyprland/workspaces": {
     "disable-scroll": true,
@@ -24,7 +30,7 @@
     "format": "{name}"
   },
   "clock": {
-    "format": "<span foreground='#f5c2e7'>   </span>{:%a %d %b  %H:%M}",
+    "format": "<span foreground='#f5c2e7'> </span>{:%a %d %b  %H:%M}",
     "tooltip-format": "<big>{:%A %d %B %Y}</big>\n<tt><small>{calendar}</small></tt>"
   },
   "battery": {
@@ -32,9 +38,9 @@
       "warning": 30,
       "critical": 15
     },
-    "format": "{icon}  {capacity}%",
-    "format-charging": "󰂄  {capacity}%",
-    "format-plugged": "󰂄  {capacity}%",
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰂄 {capacity}%",
     "format-warning": "<span size='13000' foreground='#B1E3AD'>{icon} </span> {capacity}%",
     "format-critical": "<span size='13000' foreground='#E38C8F'>{icon} </span> {capacity}%",
     "format-alt": "<span size='13000' foreground='#B1E3AD'>{icon} </span> {time}",
@@ -54,33 +60,70 @@
     "tooltip-format": "{time}"
   },
   "network": {
-    "format-wifi": "<span size='13000' foreground='#f5e0dc'>  </span>{essid}",
-    "format-ethernet": "<span size='13000' foreground='#f5e0dc'>󰈀 </span>",
+    "format-wifi": "<span size='13000' foreground='#f5e0dc'> </span>{essid}",
+    "format-ethernet": "<span size='13000' foreground='#f5e0dc'>󰈀</span>",
     "format-linked": "{ifname} (No IP) ",
-    "format-disconnected": "<span size='13000' foreground='#f5e0dc'>󰖪  </span>offline",
+    "format-disconnected": "<span size='13000' foreground='#f5e0dc'>󰖪 </span>offline",
     "tooltip-format": "{ifname}\n{ipaddr}",
     "tooltip-format-wifi": "Signal Strength: {signalStrength}%"
   },
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "tooltip-format": "Power profile: {profile}",
+    "tooltip": true,
+    "format-icons": {
+      "default": "",
+      "performance": "",
+      "balanced": "",
+      "power-saver": ""
+    }
+  },
+
   "pulseaudio": {
-    "format": "{icon}  {volume}%",
+    "format": "{icon} {volume}%",
     "format-muted": "",
     "format-icons": {
       "default": [
         "",
         "",
-        " "
+        ""
       ]
     },
     "on-click": "pavucontrol"
   },
+  "backlight": {
+    "device": "amdgpu_bl1",
+    "format": "󰃠 {percent}%",
+    "on-scroll-up": "brightnessctl set 5%+",
+    "on-scroll-down": "brightnessctl set 5%-",
+    "on-click": "brightnessctl set 10%+",
+    "on-click-right": "brightnessctl set 10%-"
+  },
   "bluetooth": {
-    "format": "<span size='13000' foreground='#B279A2'> </span>",
+    "format": "<span size='13000' foreground='#B279A2'></span>",
     "format-disabled": " off",
     //"format-connected": " {device_alias}",
     "tooltip-format": "{controller_alias}\n{num_connections} {status}",
     "on-click": "blueman-manager"
   },
   "tray": {
-    "spacing": 10
+    "spacing": 8
+  },
+ "custom/power": {
+    "format": "⏻ ",
+    "tooltip": true,
+    "tooltip-format": "Session",
+    "on-click": "~/.config/waybar/scripts/power-menu.sh"
+  },
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰾪"
+    },
+    "tooltip": true,
+    "tooltip-format-activated": "Caféine activée — veille inhibée",
+    "tooltip-format-deactivated": "Caféine désactivée"
   }
+
 }

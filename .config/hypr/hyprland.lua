@@ -64,6 +64,16 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprctl setcursor catppuccin-mocha-dark-cursors 28")
     hl.exec_cmd("nextcloud")
     hl.exec_cmd("dropbox")
+    -- Input method: fcitx5 (CJK via mozc/rime). Needs env vars in ~/.config/environment.d/im.conf
+    hl.exec_cmd("fcitx5 -d --replace")
+
+    -- Screen sharing (Wayland): export the Wayland env to the systemd/DBus
+    -- activation environment and bring up xdg-desktop-portal + PipeWire so
+    -- apps like Zoom can share screens/windows. Under the uwsm session the
+    -- portal starts automatically via graphical-session.target; these lines
+    -- are a safety net and fail silently if the target isn't up yet.
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY 2>/dev/null || true")
+    hl.exec_cmd("systemctl --user start xdg-desktop-portal-hyprland.service xdg-desktop-portal.service 2>/dev/null || true")
 end)
 
 -------------------------------
@@ -139,10 +149,12 @@ hl.config({
     },
 
     input = {
-        kb_layout = "fr",
-        kb_variant = "dvorak",
+        kb_layout = "custom",
+        kb_variant = "",
         kb_model = "",
-        kb_options = "caps:ctrl_modifier",
+        -- Physical CapsLock is a real Ctrl key. Unlike caps:ctrl_modifier,
+        -- ctrl:nocaps does not leak a Caps_Lock event to IMEs such as Rime.
+        kb_options = "ctrl:nocaps",
         kb_rules = "",
         follow_mouse = 1,
         sensitivity = 0,
@@ -197,7 +209,7 @@ local mainMod = "SUPER"
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || uwsm stop"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + F", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
