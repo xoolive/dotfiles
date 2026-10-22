@@ -64,6 +64,7 @@ brew install fzf  # https://github.com/sharkdp/fd (replace find)
 brew install gh
 # brew install git-delta  # https://github.com/dandavison/delta  (replace diff)
 brew install git-lfs
+brew install glab
 brew install glow
 brew install gnuplot
 brew install go
@@ -143,3 +144,7 @@ brew install mpryor/tap/nless
 
 brew install macos-fuse-t/homebrew-cask/fuse-t
 brew install macos-fuse-t/homebrew-cask/fuse-t-sshfs
+
+brew tap r-lib/rig
+brew trust r-lib/rig
+brew install --cask rig

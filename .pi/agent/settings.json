@@ -32,6 +32,11 @@
     }
   ],
   "theme": "ghostty-sync-47c8ca45",
+  "skills": [
+    "~/Documents/code/cartes/.agents/skills/cartes",
+    "~/Documents/code/pyopensky/.agents/skills/pyopensky",
+    "~/Documents/code/traffic/.agents/skills/traffic"
+  ],
   "enabledModels": [
     "openai-codex/gpt-6-astra",
     "openai-codex/gpt-6.1-sol",

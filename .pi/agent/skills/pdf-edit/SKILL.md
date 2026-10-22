@@ -9,8 +9,10 @@ Use this skill to replace visible text in PDFs. Assume the user has the right to
 
 ## Core policy
 
-- Always keep the source PDF unchanged.
-- Write edited copies with a clear suffix, e.g. `file_edited.pdf`, `file_direct_edited.pdf`, or a user-requested name.
+- Always preserve the original PDF's contents unchanged.
+- Default final naming: rename the original `file.pdf` to `file_original.pdf` and give the corrected PDF the initial name `file.pdf` (no `_edited` suffix). Honor an explicitly requested alternative name.
+- Work in a temporary output first. Validate it before renaming the original and promoting the corrected output to the initial name. Never overwrite an existing `_original.pdf`; stop and resolve the collision or choose a unique backup name while preserving all existing files.
+- For an existing `file.pdf` / `file_edited.pdf` pair, rename `file.pdf` to `file_original.pdf`, then rename `file_edited.pdf` to `file.pdf`, checking destination collisions first. On subsequent edits, retain the first original backup and preserve the current version separately before replacing it.
 - Prefer **direct content-stream replacement** over redaction/white-box overlay. Redaction overlays often break typography and should be a last resort only if the user explicitly accepts it.
 - Validate visually and through text extraction when possible. For layout, visual rendering is primary; `pdftotext` may show spacing artifacts after CID edits even when the visual PDF is correct.
 - If a replacement cannot be rendered because the embedded font subset lacks glyphs, try to patch or borrow a compatible embedded font/glyph before falling back to overlays.
@@ -45,13 +47,14 @@ Use this skill to replace visible text in PDFs. Assume the user has the right to
    - For CFF/Type1 subsets, direct patching is harder. Prefer finding the original full font, a sibling PDF subset, or regenerating from source if available.
 
 6. **Save and validate**
-   - Save as a new PDF using PyMuPDF `doc.save(out, garbage=4, deflate=True)`.
+   - Save to a temporary new PDF using PyMuPDF `doc.save(out, garbage=4, deflate=True)`; never save over the open source.
    - Check with `pdftotext`.
    - Render crops around every changed area with `pdftoppm` or `magick` and inspect them with `read`.
+   - After validation, rename the source to `file_original.pdf`, then move the corrected output to `file.pdf`. Check collisions before either rename and verify the backup's content hash matches the source's pre-edit hash.
 
 ## Helper script
 
-The bundled script handles common direct replacements:
+The bundled script handles common direct replacements. Its output argument must differ from its input: use a temporary output, validate it, then apply the final naming convention above (`file_original.pdf` for the source, `file.pdf` for the corrected version). The script itself does not perform those final renames.
 
 ```bash
 uv run --with pymupdf /Users/xo/.pi/agent/skills/pdf-edit/scripts/pdf_direct_replace.py \
