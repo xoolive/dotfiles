@@ -42,27 +42,32 @@ export default function (pi: ExtensionAPI) {
 	let lastCtx: UiContext | undefined;
 	let gptRefresh: Promise<void> | undefined;
 	let gptRefreshQueued = false;
-	let sawGptHeadersThisTurn = false;
+	let gptRevision = 0;
+	let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
 	async function refresh(ctx?: UiContext) {
 		const targetCtx = ctx ?? lastCtx;
+		const revision = gptRevision;
 		const [github, gpt] = await Promise.all([loadGitHub(pi, targetCtx), loadGpt(pi, targetCtx)]);
-		status = { github, gpt, updatedAt: Date.now() };
-		// The session may have shut down or reloaded while the requests were in
-		// flight. Never reuse a context after it becomes stale.
-		if (targetCtx && targetCtx === lastCtx) installFooterStatus(targetCtx);
+		status = { ...status, github, ...(revision === gptRevision ? { gpt, updatedAt: Date.now() } : {}) };
+		if (revision === gptRevision) gptRevision++;
+		// Event contexts can change while a request is in flight. Render using the
+		// latest live context, never the one captured before shutdown or reload.
+		if (lastCtx) installFooterStatus(lastCtx);
 	}
 
 	async function refreshGpt(ctx?: UiContext) {
 		const targetCtx = ctx ?? lastCtx;
+		const revision = gptRevision;
 		const gpt = await loadGpt(pi, targetCtx);
+		if (revision !== gptRevision) return;
+		gptRevision++;
 		status = { ...status, gpt, updatedAt: Date.now() };
-		if (targetCtx && targetCtx === lastCtx) installFooterStatus(targetCtx);
+		if (lastCtx) installFooterStatus(lastCtx);
 	}
 
 	function requestGptRefresh(ctx: UiContext) {
-		// A usage probe is a real request. Keep at most one active and schedule one
-		// follow-up if a later turn ends while it is still running.
+		// Coalesce overlapping account reads and perform one follow-up when needed.
 		if (gptRefresh) {
 			gptRefreshQueued = true;
 			return;
@@ -107,23 +112,24 @@ export default function (pi: ExtensionAPI) {
 	pi.on("session_start", async (_event, ctx) => {
 		installFooterStatus(ctx);
 		void refresh(ctx);
+		refreshTimer = setInterval(() => {
+			if (lastCtx?.model?.provider === "openai-codex") requestGptRefresh(lastCtx);
+		}, 5 * 60_000);
+		refreshTimer.unref?.();
 	});
 
 	pi.on("after_provider_response", async (event, ctx) => {
 		const gpt = parseGptHeaders(event.headers);
 		if (!gpt) return;
-		sawGptHeadersThisTurn = true;
+		gptRevision++;
 		status = { ...status, gpt, updatedAt: Date.now() };
 		installFooterStatus(ctx);
 	});
 
 	pi.on("turn_end", async (_event, ctx) => {
-		// Codex WebSocket responses do not expose quota headers. Refresh after every
-		// completed Codex turn so the footer tracks the current coding session.
-		// HTTP/SSE responses already supplied an authoritative value above.
-		const hadGptHeaders = sawGptHeadersThisTurn;
-		sawGptHeadersThisTurn = false;
-		if (ctx.model?.provider === "openai-codex" && !hadGptHeaders) requestGptRefresh(ctx);
+		// Headers arrive before streaming completes; re-read after the turn for
+		// both HTTP and WebSocket transports, without generating a model reply.
+		if (ctx.model?.provider === "openai-codex") requestGptRefresh(ctx);
 	});
 
 	pi.on("model_select", async (_event, ctx) => installFooterStatus(ctx));
@@ -131,13 +137,16 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_shutdown", async () => {
 		lastCtx = undefined;
+		if (refreshTimer) clearInterval(refreshTimer);
+		refreshTimer = undefined;
 	});
 
 	pi.registerCommand("usage-refresh", {
 		description: "Force-refresh GitHub Copilot and ChatGPT/Codex usage in the footer status line",
 		handler: async (_args, ctx) => {
 			await refresh(ctx);
-			ctx.ui.notify("Credits refreshed", "info");
+			const error = status.gpt?.error;
+			ctx.ui.notify(error ? `Codex refresh failed: ${error}` : "Credits refreshed", error ? "warning" : "info");
 		},
 	});
 
@@ -177,9 +186,7 @@ async function loadGpt(pi: ExtensionAPI, ctx?: UiContext): Promise<GptUsage> {
 
 		const codexBearer = await ctx?.modelRegistry.getApiKeyForProvider("openai-codex");
 		if (codexBearer) {
-			const model = process.env.PI_CREDITS_GPT_PROBE_MODEL
-				?? (ctx?.model?.provider === "openai-codex" ? ctx.model.id : "gpt-5.6-terra");
-			return await loadGptFromCodexOAuth(codexBearer, model);
+			return await loadGptFromCodexOAuth(codexBearer);
 		}
 
 		const cookie = process.env.PI_CREDITS_GPT_COOKIE ?? process.env.PI_USAGE_GPT_COOKIE;
@@ -234,44 +241,44 @@ async function loadGitHubFromCopilotOAuth(githubToken: string): Promise<GitHubUs
 	};
 }
 
-async function loadGptFromCodexOAuth(token: string, model: string): Promise<GptUsage> {
+async function loadGptFromCodexOAuth(token: string): Promise<GptUsage> {
 	const accountId = getOpenAIAccountId(token);
 	if (!accountId) throw new Error("OpenAI Codex token has no ChatGPT account id");
+	const response = await fetch("https://chatgpt.com/backend-api/wham/usage", {
+		headers: {
+			Authorization: `Bearer ${token}`,
+			"chatgpt-account-id": accountId,
+			"User-Agent": "pi-credits-extension",
+			Accept: "application/json",
+		},
+		signal: AbortSignal.timeout(15_000),
+	});
+	if (!response.ok) throw new Error(`OpenAI Codex usage: ${response.status} ${response.statusText}`);
+	const data = await response.json() as { rate_limit?: { primary_window?: CodexWindow | null; secondary_window?: CodexWindow | null } };
+	const primary = data.rate_limit?.primary_window;
+	const secondary = data.rate_limit?.secondary_window;
+	const shortPercent = validPercent(primary?.used_percent);
+	const weeklyPercent = validPercent(secondary?.used_percent);
+	if (shortPercent === undefined && weeklyPercent === undefined) throw new Error("OpenAI Codex usage returned no percentages");
+	return {
+		shortPercent,
+		shortResetsAt: formatCodexReset(primary?.reset_at, primary?.reset_after_seconds),
+		shortWindowMinutes: windowMinutes(primary?.limit_window_seconds),
+		weeklyPercent,
+		weeklyResetsAt: formatCodexReset(secondary?.reset_at, secondary?.reset_after_seconds),
+		weeklyWindowMinutes: windowMinutes(secondary?.limit_window_seconds),
+		percent: weeklyPercent ?? shortPercent,
+	};
+}
 
-	for (let attempt = 0; attempt < 2; attempt++) {
-		const response = await fetch("https://chatgpt.com/backend-api/codex/responses", {
-			method: "POST",
-			headers: {
-				Authorization: `Bearer ${token}`,
-				"chatgpt-account-id": accountId,
-				originator: "pi",
-				"User-Agent": "pi-credits-extension",
-				Accept: "text/event-stream",
-				"content-type": "application/json",
-				"OpenAI-Beta": "responses=experimental",
-			},
-			body: JSON.stringify({
-				model,
-				instructions: "Reply with ok.",
-				input: [{ role: "user", content: [{ type: "input_text", text: "ok" }] }],
-				stream: true,
-				store: false,
-			}),
-		});
-		const headers = Object.fromEntries(response.headers.entries());
-		// Drain the body so the HTTP connection can close cleanly. Usage is in headers.
-		await response.text().catch(() => undefined);
-		const parsed = parseGptHeaders(headers);
-		if (!response.ok) throw new Error(`OpenAI Codex usage probe: ${response.status} ${response.statusText}`);
-		if (parsed) {
-			const bothZero = (parsed.shortPercent ?? 0) === 0 && (parsed.weeklyPercent ?? 0) === 0;
-			// The first request in a fresh Pi process can transiently report 0/0.
-			// Confirm that reading once before publishing it to the footer.
-			if (!bothZero || attempt === 1) return parsed;
-		}
-		if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 750));
-	}
-	throw new Error("OpenAI Codex usage probe returned no x-codex usage percentages");
+type CodexWindow = { used_percent?: number; reset_at?: number; reset_after_seconds?: number; limit_window_seconds?: number };
+
+function validPercent(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : undefined;
+}
+
+function windowMinutes(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isFinite(value) && value > 0 ? value / 60 : undefined;
 }
 
 function parseGptHeaders(headers: Record<string, string>): GptUsage | undefined {

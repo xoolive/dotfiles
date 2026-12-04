@@ -1,12 +1,11 @@
 {
-  "lastChangelogVersion": "1.1.0",
+  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "medium",
   "hideThinkingBlock": true,
   "packages": [
     "npm:pi-btw",
-    "npm:pi-kanban",
     "npm:pi-ghostty",
     "npm:pi-powerline-footer",
     "npm:pi-subagents",
@@ -17,31 +16,27 @@
     "npm:@juicesharp/rpiv-todo",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:@ogulcancelik/pi-ghostty-theme-sync",
-    "npm:@tmustier/pi-usage-extension",
     {
       "source": "git:github.com/tomsej/pi-ext",
       "extensions": [
-        "extensions/leader-key",
-        "extensions/pi-sem",
-        "extensions/pi-telescope",
-        "extensions/review/review.ts",
         "extensions/tool-pills"
       ],
       "skills": [],
       "themes": []
     }
   ],
-  "theme": "ghostty-sync-47c8ca45",
+  "theme": "ghostty-sync-86344934",
+  "tuiMode": "regular",
   "skills": [
     "~/Documents/code/cartes/.agents/skills/cartes",
     "~/Documents/code/pyopensky/.agents/skills/pyopensky",
     "~/Documents/code/traffic/.agents/skills/traffic"
   ],
   "enabledModels": [
-    "openai-codex/gpt-6-astra",
-    "openai-codex/gpt-6.1-sol",
-    "openai-codex/gpt-6-luna",
-    "semia/semia-large"
+    "semia/semia-large",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.2-astra",
+    "openai-codex/gpt-6.1-terra"
   ],
   "powerline": {
     "preset": "default",
@@ -58,5 +53,10 @@
     ]
   },
   "workingVibe": "rugby",
-  "workingVibeMode": "file"
+  "workingVibeMode": "file",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-token-burden\",\"scope\":\"user\"}": "0.6.5"
+  }
 }
