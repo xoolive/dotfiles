@@ -1,14 +1,30 @@
-# Install homebrew
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/opt/homebrew/bin/brew shellenv)"
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install Homebrew only when it is not already available.
+if [[ -x /opt/homebrew/bin/brew ]]; then
+    brew_bin=/opt/homebrew/bin/brew
+elif [[ -x /usr/local/bin/brew ]]; then
+    brew_bin=/usr/local/bin/brew
+elif command -v brew >/dev/null 2>&1; then
+    brew_bin="$(command -v brew)"
+else
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    if [[ $(uname -m) == arm64 ]]; then
+        brew_bin=/opt/homebrew/bin/brew
+    else
+        brew_bin=/usr/local/bin/brew
+    fi
+fi
+eval "$("$brew_bin" shellenv)"
 
 # Install GNU core utilities (those that come with OS X are outdated)
 brew install coreutils
 echo "Don’t forget to add $(brew --prefix coreutils)/libexec/gnubin to \$PATH."
 
-# Upgrade
-
-brew upgrade --cask --greedy
+# Optional: upgrade all casks, including apps with their own updaters.
+# Run separately when wanted; do not upgrade everything during setup.
+# brew upgrade --cask --greedy
 
 # Cask installations
 
@@ -19,7 +35,7 @@ brew install --cask drawio
 brew install --cask ghostty
 brew install --cask gimp
 brew install --cask gqrx
-brew install --cask hot  # temperature in the status bar
+brew install --cask hot  # CPU thermal throttling and performance limits
 brew install --cask macvim
 brew install --cask microsoft-teams
 brew install --cask mongodb-compass
@@ -60,7 +76,7 @@ brew install fdupes
 brew install fish
 brew install ffmpeg
 brew install fftw
-brew install fzf  # https://github.com/sharkdp/fd (replace find)
+brew install fzf  # https://github.com/junegunn/fzf (fuzzy finder)
 brew install gh
 # brew install git-delta  # https://github.com/dandavison/delta  (replace diff)
 brew install git-lfs
@@ -73,7 +89,6 @@ brew install helix
 brew install hexhog
 brew install htop  # (replace top)
 brew install imagemagick
-brew install jet1090
 brew install jj
 brew install jless
 brew install jordanbaird-ice  # https://github.com/jordanbaird/Ice
@@ -83,10 +98,10 @@ brew install juliaup
 brew install just
 brew install libarchive
 brew install links
-brew install ltex-ls
+brew install ltex-ls-plus
 brew install marksman  # lsp for Markdown
 brew install mise
-brew install neofetch
+brew install fastfetch
 brew install nushell
 brew install nvim
 brew install pandoc
@@ -119,6 +134,7 @@ brew install the_silver_searcher  # ag
 brew install transmission-cli
 brew install tree
 brew install uv
+brew install vorssaint
 brew install watchexec
 brew install websocat
 brew install wget
@@ -131,20 +147,28 @@ brew install zls
 brew install zoxide
 brew install 7zip
 
-brew install xoolive/homebrew/jet1090
-brew install xoolive/homebrew/decode1090
-brew install xoolive/homebrew/ship162
-brew install xoolive/homebrew/fmradio
-brew install xoolive/homebrew/dabradio
-brew install axodotdev/tap/cargo-dist
-brew install f1bonacc1/tap/process-compose
-brew install hmarr/tap/vitals  # CPU usage in the status bar
-brew install ksdme/tap/ut
-brew install mpryor/tap/nless
+# Third-party formulae: trust individual packages, not entire taps.
+for formula in \
+    xoolive/homebrew/jet1090 \
+    xoolive/homebrew/decode1090 \
+    xoolive/homebrew/ship162 \
+    xoolive/homebrew/fmradio \
+    xoolive/homebrew/dabradio \
+    axodotdev/tap/cargo-dist \
+    f1bonacc1/tap/process-compose \
+    ksdme/tap/ut \
+    mpryor/tap/nless; do
+    brew tap "${formula%/*}"
+    brew trust --formula "$formula"
+    brew install --formula "$formula"
+done
 
-brew install macos-fuse-t/homebrew-cask/fuse-t
-brew install macos-fuse-t/homebrew-cask/fuse-t-sshfs
-
-brew tap r-lib/rig
-brew trust r-lib/rig
-brew install --cask rig
+# Third-party casks.
+for cask in \
+    macos-fuse-t/cask/fuse-t \
+    macos-fuse-t/cask/fuse-t-sshfs \
+    r-lib/rig/rig; do
+    brew tap "${cask%/*}"
+    brew trust --cask "$cask"
+    brew install --cask "$cask"
+done

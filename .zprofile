@@ -3,7 +3,6 @@ export PATH=$HOME/.local/bin:$PATH
 # -- homebrew --
 if [[ $(uname -s) = "Darwin" ]]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
-    export PATH="$(brew --prefix)/opt/coreutils/libexec/gnubin:$PATH"
 fi
 
 # -- cargo --

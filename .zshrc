@@ -61,7 +61,17 @@ zstyle :omz:plugins:ssh-agent lazy yes
 zstyle :omz:plugins:ssh-agent identities id_ed25519
 
 # Set a lifetime so agents don't hang around forever (optional)
-zstyle :omz:plugins:ssh-agent lifetime 4h
+zstyle :omz:plugins:ssh-agent lifetime 12h
+
+# Also apply 12h to plain ssh-add when reusing an older agent.
+# Explicit arguments (including -t, -l and -D) keep their normal behavior.
+function ssh-add() {
+    if (( $# == 0 )); then
+        command ssh-add -t 12h
+    else
+        command ssh-add "$@"
+    fi
+}
 
 # Which plugins would you like to load? (plugins can be found in ~/.oh-my-zsh/plugins/*)
 # Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
@@ -103,6 +113,9 @@ fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
 
 source $ZSH/oh-my-zsh.sh
 
+# Reserve gta for the GTA ONERA CLI rather than git tag --annotate.
+unalias gta 2>/dev/null
+
 # Helix is installed as both `helix` and `hx`; reuse the packaged Helix
 # completion for the short `hx` command too.
 if (( $+functions[compdef] )); then
@@ -140,13 +153,18 @@ fi
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-
-source /home/xo/.config/broot/launcher/bash/br
-
 # pnpm
-export PNPM_HOME="/home/xo/.local/share/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
+if [[ $(uname -s) = "Darwin" ]]; then
+  export PNPM_HOME="$HOME/Library/pnpm"
+  case ":$PATH:" in
+    *":$PNPM_HOME/bin:"*) ;;
+    *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+  esac
+else
+  export PNPM_HOME="$HOME/.local/share/pnpm"
+  case ":$PATH:" in
+    *":$PNPM_HOME:"*) ;;
+    *) export PATH="$PNPM_HOME:$PATH" ;;
+  esac
+fi
 # pnpm end
