@@ -43,6 +43,8 @@ For general developer-disk cleanup, inspect whole artifact trees, not just direc
 Inventory outer artifact directories without following symlinks or counting their children again. For example, run this bounded read-only inventory in bash, with the report directory outside the code tree:
 
 ```bash
+# Set CODE_DIRECTORY to the user's chosen code directory first.
+: "${CODE_DIRECTORY:?set CODE_DIRECTORY first}"
 audit_dir=$(mktemp -d "${TMPDIR:-/tmp}/build-audit.XXXXXX")
 find "$CODE_DIRECTORY" -type d \
   \( -name .git -o -name .venv -o -name venv \) -prune -o \
