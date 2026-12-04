@@ -42,7 +42,6 @@
 .pi/agent/README.md
 .pi/agent/skills/academic-review/
 .pi/agent/skills/academic-humanizer/
-.pi/agent/skills/humanize/
 .pi/agent/skills/humanizer/
 .pi/agent/skills/framacount-cafe/
 .pi/agent/skills/notilus/
