@@ -296,6 +296,12 @@ hl.window_rule({
 })
 
 hl.window_rule({
+    name = "float-zoom",
+    match = { class = "^[Zz]oom$" },
+    float = true,
+})
+
+hl.window_rule({
     name = "float-whatsapp",
     match = { class = "whatsapp-electron" },
     float = true,
@@ -317,6 +323,15 @@ hl.window_rule({
     name = "float-mail-all",
     match = { class = "org.mozilla.Thunderbird", initial_title = "^$" },
     float = true,
+})
+
+hl.window_rule({
+    name = "float-thunderbird-reminders",
+    -- Floating and initial geometry must match before Thunderbird changes the title.
+    match = { class = "^org[.]mozilla[.]Thunderbird$", initial_title = "^(Alarme d.agenda|Calendar Alarm|[0-9]+ (rappels?|[Rr]eminders?))$" },
+    float = true,
+    size = "600 400",
+    center = true,
 })
 
 hl.window_rule({
